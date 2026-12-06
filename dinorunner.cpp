@@ -43,15 +43,16 @@ void simpanTerbaik(int skor) {
 }
 
 // ---------- Gambar ASCII ----------
-// Dino: 4 baris badan + 1 baris kaki (2 frame), lebar 13
-const char* DINO[4] = {
-    "      ,---.  ",
-    "  _   | o >> ",
-    " \\ \\__|--'   ",
-    "  \\_____/    "
+// Dino: 5 baris badan + 1 baris kaki (2 frame), lebar 15
+const char* DINO[5] = {
+    "       ,------. ",
+    "       | o    | ",
+    " ,     |   ,--' ",
+    " |\\___/   |_    ",
+    "  \\______/      "
 };
-const char* KAKI[2] = { "   /|  |_    ", "   |_  /|    " };
-const int DINO_LEBAR = 13;
+const char* KAKI[2] = { "    |_ |      ", "    | |_      " };
+const int DINO_LEBAR = 15;
 
 // Burung: 2 baris, lebar 7 (sayap naik / turun)
 const char* BURUNG[2][2] = {
@@ -66,13 +67,12 @@ const char* KAKTUS_BATANG = " |#| ";
 
 struct Rintangan {
     double x;
-    int tinggi;   // jumlah baris
-    int lebar;    // jumlah kolom
-    int y;        // jarak dari tanah (0 = kaktus, >0 = burung)
+    int tinggi;
+    int lebar;
+    int y;
     bool burung;
 };
 
-// tulis teks, spasi dianggap transparan, aman di luar layar
 void tulis(int baris, int kol, const char* s, int max_x, int max_y) {
     for (int i = 0; s[i]; i++) {
         int c = kol + i;
@@ -86,7 +86,6 @@ void warna(int pasangan, bool on) {
     if (on) attron(COLOR_PAIR(pasangan)); else attroff(COLOR_PAIR(pasangan));
 }
 
-// return true kalau pemain mau main lagi
 bool mainkan() {
     int max_x, max_y;
     getmaxyx(stdscr, max_y, max_x);
@@ -107,7 +106,6 @@ bool mainkan() {
     mainkanMusik("Musik/dino.wav");
 
     while (hidup) {
-        // ----- input -----
         int ch;
         while ((ch = getch()) != ERR) {
             if (ch == 'q') { stopMusik(); return false; }
@@ -118,7 +116,6 @@ bool mainkan() {
             }
         }
 
-        // ----- fisika lompat -----
         if (!diTanah) {
             h += vy;
             vy -= 0.16;
@@ -127,12 +124,10 @@ bool mainkan() {
 
         double laju = std::min(2.5, 1.0 + skor / 150.0);
 
-        // ----- munculkan rintangan -----
         spawn--;
         if (spawn <= 0) {
             if (skor > 100 && rand() % 3 == 0) {
-                // burung: rendah (harus lompat) atau tinggi (lewat di bawahnya)
-                int y = (rand() % 2) ? 1 : 5;
+                int y = (rand() % 2) ? 1 : 6;
                 rintangan.push_back({(double)(max_x - 2), 2, 7, y, true});
             } else {
                 rintangan.push_back({(double)(max_x - 2), 2 + rand() % 3, 5, 0, false});
