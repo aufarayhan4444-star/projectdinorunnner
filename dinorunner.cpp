@@ -44,7 +44,6 @@ void simpanTerbaik(int skor) {
 }
 
 // ---------- Gambar ASCII ----------
-// Dino: 5 baris badan + 1 baris kaki (2 frame), lebar 15
 const char* DINO[5] = {
     "       ,------. ",
     "       | o    | ",
@@ -55,14 +54,12 @@ const char* DINO[5] = {
 const char* KAKI[2] = { "    |_ |      ", "    | |_      " };
 const int DINO_LEBAR = 15;
 
-// Burung: 2 baris, lebar 7 (sayap naik / turun)
 const char* BURUNG[2][2] = {
     { "  \\ /  ", "<(o)== " },
     { "<(o)== ", "  / \\  " }
 };
 
-// Kaktus: lebar 5, baris atas = kepala, baris ke-2 = lengan, sisanya batang
-const char* KAKTUS_ATAS  = " (#) ";
+const char* KAKTUS_ATAS   = " (#) ";
 const char* KAKTUS_LENGAN = "_|#|_";
 const char* KAKTUS_BATANG = " |#| ";
 
@@ -87,7 +84,31 @@ void warna(int pasangan, bool on) {
     if (on) attron(COLOR_PAIR(pasangan)); else attroff(COLOR_PAIR(pasangan));
 }
 
+// Tunggu sampai terminal cukup besar
+// Return false jika pemain menekan Q
+bool tungguUkuranTerminal(int minX, int minY) {
+    int max_x, max_y;
+    while (true) {
+        getmaxyx(stdscr, max_y, max_x);
+        if (max_x >= minX && max_y >= minY) return true;
+
+        erase();
+        mvprintw(0, 0, "Terminal terlalu kecil!");
+        mvprintw(1, 0, "Sekarang: %dx%d", max_x, max_y);
+        mvprintw(2, 0, "Minimal : %dx%d", minX, minY);
+        mvprintw(3, 0, "Perbesar jendela / zoom-out (Ctrl+-)");
+        mvprintw(4, 0, "Q: keluar");
+        refresh();
+
+        timeout(200);
+        int ch = getch();
+        if (ch == 'q' || ch == 'Q') { timeout(-1); return false; }
+    }
+}
+
 bool mainkan() {
+    if (!tungguUkuranTerminal(70, 24)) return false;
+
     int max_x, max_y;
     getmaxyx(stdscr, max_y, max_x);
 
@@ -109,8 +130,8 @@ bool mainkan() {
     while (hidup) {
         int ch;
         while ((ch = getch()) != ERR) {
-            if (ch == 'q') { stopMusik(); return false; }
-            if ((ch == ' ' || ch == KEY_UP || ch == 'w') && diTanah) {
+            if (ch == 'q' || ch == 'Q') { stopMusik(); return false; }
+            if ((ch == ' ' || ch == KEY_UP || ch == 'w' || ch == 'W') && diTanah) {
                 vy = 1.6;
                 diTanah = false;
                 bunyi(900, 30);
@@ -135,105 +156,3 @@ bool mainkan() {
             }
             spawn = 30 + rand() % 30;
         }
-
-        for (Rintangan& r : rintangan) r.x -= r.burung ? laju * 1.15 : laju;
-        rintangan.erase(std::remove_if(rintangan.begin(), rintangan.end(),
-                        [](const Rintangan& r) { return r.x < -8; }),
-                        rintangan.end());
-
-        for (const Rintangan& r : rintangan) {
-            int ox = (int)r.x;
-            int dh = (int)h;
-            bool kena_x = ox <= dinoX + 8 && ox + r.lebar - 1 >= dinoX + 1;
-            bool kena_y = dh <= r.y + r.tinggi - 1 && dh + 5 >= r.y;
-            if (kena_x && kena_y) hidup = false;
-        }
-
-        frame++;
-        skor = frame / 4;
-
-        erase();
-        mvprintw(1, 2, "Skor: %d   Terbaik: %d", skor, terbaik);
-        mvprintw(2, 2, "SPASI / panah atas / W: lompat | Q: keluar");
-
-        warna(4, true);
-        mvhline(tanahBaris, 0, '=', max_x);
-        for (int c = (int)(frame * laju) % 7; c < max_x; c += 7)
-            mvaddch(tanahBaris + 1, max_x - 1 - c, '.');
-        warna(4, false);
-
-        for (const Rintangan& r : rintangan) {
-            int ox = (int)r.x;
-            if (r.burung) {
-                warna(3, true);
-                int sayap = (frame / 5) % 2;
-                int atas = tanahBaris - r.y - 2;
-                tulis(atas,     ox, BURUNG[sayap][0], max_x, max_y);
-                tulis(atas + 1, ox, BURUNG[sayap][1], max_x, max_y);
-                warna(3, false);
-            } else {
-                warna(2, true);
-                for (int b = 0; b < r.tinggi; b++) {
-                    const char* s = (b == 0) ? KAKTUS_ATAS
-                                  : (b == 1) ? KAKTUS_LENGAN
-                                  : KAKTUS_BATANG;
-                    tulis(tanahBaris - r.tinggi + b, ox, s, max_x, max_y);
-                }
-                warna(2, false);
-            }
-        }
-
-        int bawah = tanahBaris - 1 - (int)h;
-        warna(1, true);
-        for (int i = 0; i < 5; i++) tulis(bawah - 5 + i, dinoX, DINO[i], max_x, max_y);
-        int kf = (diTanah && (frame / 3) % 2 == 0) ? 0 : 1;
-        tulis(bawah, dinoX, KAKI[kf], max_x, max_y);
-        warna(1, false);
-
-        refresh();
-        napms(30);
-    }
-
-    stopMusik();
-    bunyi(200, 300);
-
-    bool rekor = skor > terbaik;
-    if (rekor) {
-        simpanTerbaik(skor);
-        terbaik = skor;
-    }
-
-    nodelay(stdscr, FALSE);
-    mvprintw(max_y / 2 - 1, max_x / 2 - 6, "GAME OVER!");
-    mvprintw(max_y / 2,     max_x / 2 - 9, "Skor: %d (Terbaik: %d)", skor, terbaik);
-    if (rekor) mvprintw(max_y / 2 + 1, max_x / 2 - 6, "Rekor baru!");
-    mvprintw(max_y / 2 + 2, max_x / 2 - 14, "R: main lagi | tombol lain: keluar");
-    refresh();
-
-    flushinp();
-    int k = getch();
-    return (k == 'r' || k == 'R');
-}
-
-int main() {
-    srand(time(0));
-
-    initscr();
-    noecho();
-    cbreak();
-    curs_set(0);
-    keypad(stdscr, TRUE);
-    if (has_colors()) {
-        start_color();
-        use_default_colors();
-        init_pair(1, COLOR_WHITE,  -1);
-        init_pair(2, COLOR_GREEN,  -1);
-        init_pair(3, COLOR_CYAN,   -1);
-        init_pair(4, COLOR_YELLOW, -1);
-    }
-
-    while (mainkan()) {}
-
-    endwin();
-    return 0;
-}
