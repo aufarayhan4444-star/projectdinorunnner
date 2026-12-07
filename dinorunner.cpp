@@ -1,4 +1,4 @@
-#include <curses.h>                      
+#include <ncurses.h>
 #include <vector>
 #include <algorithm>
 #include <fstream>
@@ -8,28 +8,29 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <mmsystem.h>
-#endif                                   
+#endif
 
-// Menambahkan suara   
+// ---------- Suara (hanya aktif di Windows) ----------
 void mainkanMusik(const char* file) {
 #ifdef _WIN32
     PlaySoundA(file, NULL, SND_FILENAME | SND_ASYNC | SND_LOOP | SND_NODEFAULT);
+#else
+    (void)file;
 #endif
 }
-
 void stopMusik() {
 #ifdef _WIN32
     PlaySoundA(NULL, 0, SND_PURGE);
 #endif
 }
-
 void bunyi(int frek, int durasi) {
 #ifdef _WIN32
     Beep(frek, durasi);
 #else
-    beep();
+    (void)frek; (void)durasi;   // di CoCalc/Linux: tanpa suara
 #endif
 }
+
 // ---------- Highscore ----------
 int muatTerbaik() {
     std::ifstream f("highscore_dino.txt");
